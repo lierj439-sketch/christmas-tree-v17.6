@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Christmas Tree v17.6 · Gesture Interactive</title>
+<style>
+  :root {
+    --night-1: #0b1026;
+    --night-2: #1b2452;
+    --pine-1: #14532d;
+    --pine-2: #166534;
+    --gold: #fbbf24;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: radial-gradient(ellipse at 50% 20%, var(--night-2) 0%, var(--night-1) 70%);
+    color: #fff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  /* 雪花画布 */
+  #snow {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  header {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-size: clamp(1.8rem, 5vw, 3.2rem);
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, #fde68a, #fbbf24, #fde68a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 24px rgba(251, 191, 36, .25);
+  }
+  header p {
+    margin-top: 6px;
+    font-size: clamp(.85rem, 2vw, 1.05rem);
+    color: #cbd5e1;
+    letter-spacing: 1px;
+  }
+  header p .ver { color: var(--gold); font-weight: 600; }
+
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: min(90vw, 420px);
+    height: 60vh;
+    min-height: 360px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* ===== 圣诞树 ===== */
+  .tree {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    transform-origin: 50% 90%;
+    transition: transform .25s ease-out;
+  }
+  .star-top {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    color: var(--gold);
+    filter: drop-shadow(0 0 12px rgba(251, 191, 36, .9));
+    animation: spin 6s linear infinite, glow 2s ease-in-out infinite alternate;
+    z-index: 5;
+  }
+  @keyframes spin { to { transform: translateX(-50%) rotate(360deg); } }
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 6px rgba(251,191,36,.6)); }
+    to   { filter: drop-shadow(0 0 18px rgba(251,191,36,1)); }
+  }
+  .layer {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: var(--half) solid transparent;
+    border-right: var(--half) solid transparent;
+    border-bottom: var(--h) solid var(--pine);
+    filter: drop-shadow(0 6px 8px rgba(0,0,0,.35));
+  }
+  .layer.l1 { --half: 70px; --h: 110px; top: 12%;  --pine: var(--pine-2); }
+  .layer.l2 { --half: 100px; --h: 130px; top: 30%; --pine: var(--pine-1); }
+  .layer.l3 { --half: 130px; --h: 150px; top: 50%; --pine: var(--pine-2); }
+
+  /* 彩灯 */
+  .light {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    z-index: 4;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1;  box-shadow: 0 0 10px currentColor; }
+    50%      { opacity: .35; box-shadow: 0 0 2px currentColor; }
+  }
+  .trunk {
+    position: absolute;
+    bottom: 0;
+    width: 42px;
+    height: 46px;
+    background: #7c4a21;
+    border-radius: 4px 4px 0 0;
+    z-index: 1;
+  }
+
+  /* 礼物盒 */
+  .gifts {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 14px;
+    align-items: flex-end;
+    z-index: 3;
+  }
+  .gift {
+    position: relative;
+    border-radius: 6px;
+    box-shadow: 0 6px 12px rgba(0,0,0,.35);
+  }
+  .gift::before {
+    content: "";
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 8px;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,.75);
+  }
+  .gift.g1 { width: 64px; height: 52px; background: #e11d48; }
+  .gift.g2 { width: 50px; height: 40px; background: #2563eb; }
+  .gift.g3 { width: 56px; height: 46px; background: #059669; }
+
+  footer {
+    position: relative;
+    z-index: 3;
+    margin-top: 14px;
+    font-size: .8rem;
+    color: #94a3b8;
+    letter-spacing: 1px;
+  }
+  .hint {
+    position: relative;
+    z-index: 3;
+    margin-top: 8px;
+    font-size: .78rem;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.7;
+    padding: 0 16px;
+  }
+  .hint b { color: var(--gold); font-weight: 600; }
+
+  /* ===== 手势控制台 ===== */
+  #gesturePanel {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  #camBox {
+    position: relative;
+    width: 180px;
+    height: 135px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.25);
+    background: rgba(0,0,0,.45);
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    display: none;
+  }
+  #camBox.on { display: block; }
+  #camVideo, #camOverlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scaleX(-1);
+  }
+  #gestureLabel {
+    position: absolute;
+    left: 8px;
+    bottom: 6px;
+    font-size: .75rem;
+    background: rgba(0,0,0,.55);
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: #fde68a;
+    letter-spacing: 1px;
+  }
+  #startBtn {
+    cursor: pointer;
+    border: 1px solid rgba(251,191,36,.5);
+    background: rgba(251,191,36,.12);
+    color: #fde68a;
+    font-size: .85rem;
+    padding: 9px 16px;
+    border-radius: 999px;
+    letter-spacing: 1px;
+    transition: background .2s;
+  }
+  #startBtn:hover { background: rgba(251,191,36,.25); }
+  #statusBar {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-size: .8rem;
+    color: #cbd5e1;
+    background: rgba(0,0,0,.35);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 6px 16px;
+    border-radius: 999px;
+    letter-spacing: 1px;
+    display: none;
+  }
+  #statusBar.on { display: block; }
+  @media (max-width: 600px) {
+    #camBox { width: 130px; height: 98px; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="snow"></canvas>
+  <div id="statusBar">手势控制初始化中…</div>
+
+  <header>
+    <h1>Merry Christmas</h1>
+    <p>愿这棵树为你点亮冬日暖意 · <span class="ver">christmas-tree v17.6 · Gesture</span></p>
+  </header>
+
+  <div class="stage">
+    <div class="tree" id="tree">
+      <div class="star-top">★</div>
+      <div class="layer l1"></div>
+      <div class="layer l2"></div>
+      <div class="layer l3"></div>
+      <div class="trunk"></div>
+      <div class="gifts">
+        <div class="gift g1"></div>
+        <div class="gift g2"></div>
+        <div class="gift g3"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Made with ❤ · Deployed on GitHub Pages</footer>
+  <div class="hint">
+    <b>🖐 张开手掌</b>：欢庆模式 · 加速旋转 / 树身呼吸放大 / 雪花飞升 &nbsp;|&nbsp;
+    <b>✊ 握拳</b>：安静模式 · 慢速自转 / 雪花飘落<br/>
+    <b>👋 左右摆手</b>：带动树身左右摇摆 &nbsp;|&nbsp;
+    <b>👌 捏合拇指食指</b>：撒下一串彩灯 ✨ &nbsp;|&nbsp; 未开启摄像头时也可直接点击树身撒彩灯
+  </div>
+
+  <div id="gesturePanel">
+    <div id="camBox">
+      <video id="camVideo" autoplay muted playsinline></video>
+      <canvas id="camOverlay"></canvas>
+      <div id="gestureLabel">等待手势…</div>
+    </div>
+    <button id="startBtn">📷 开启手势控制</button>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ================= 状态 ================= */
+    var state = {
+      mode: "calm",          // calm | joy
+      tilt: 0,               // 树身倾斜角度
+      tiltTarget: 0,
+      scale: 1,
+      joy: 0,                // 0..1 欢庆程度，用于雪花/灯光平滑过渡
+      joyTarget: 0,
+      snowUp: false,
+      handPresent: false,
+      lastPinch: 0
+    };
+
+    /* ================= 雪花 ================= */
+    var canvas = document.getElementById("snow");
+    var ctx = canvas.getContext("2d");
+    var flakes = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    function makeFlake() {
+      return {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 3 + 1,
+        s: Math.random() * 1.2 + 0.4,
+        drift: Math.random() * 0.8 - 0.4
+      };
+    }
+    for (var i = 0; i < 90; i++) flakes.push(makeFlake());
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      // joy 越高，雪花越往上飘
+      var dir = state.joy > 0.5 ? -1 : 1;
+      var speedMul = 1 + state.joy * 1.6;
+      flakes.forEach(function (f) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        f.y += f.s * dir * speedMul;
+        f.x += f.drift * (state.joy > 0.5 ? -1 : 1);
+        if (dir > 0 && f.y > canvas.height) { f.y = -4; f.x = Math.random() * canvas.width; }
+        if (dir < 0 && f.y < -4)           { f.y = canvas.height + 4; f.x = Math.random() * canvas.width; }
+        if (f.x < 0) f.x = canvas.width;
+        if (f.x > canvas.width) f.x = 0;
+      });
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+
+    /* ================= 彩灯 ================= */
+    var colors = ["#f87171", "#fbbf24", "#34d399", "#60a5fa", "#f472b6", "#fde047"];
+    var tree = document.getElementById("tree");
+
+    var rows = [
+      { top: 22, width: 90,  n: 6 },
+      { top: 40, width: 150, n: 9 },
+      { top: 60, width: 210, n: 12 }
+    ];
+
+    rows.forEach(function (row) {
+      for (var k = 0; k < row.n; k++) {
+        var light = document.createElement("div");
+        light.className = "light";
+        var c = colors[Math.floor(Math.random() * colors.length)];
+        light.style.background = c;
+        light.style.color = c;
+        var x = 50 - row.width / 2 + (row.width / (row.n - 1)) * k;
+        light.style.left = x + "%";
+        light.style.top = row.top + "%";
+        light.style.animationDelay = (Math.random() * 1.4).toFixed(2) + "s";
+        tree.appendChild(light);
+      }
+    });
+
+    function burstLights(count) {
+      for (var i = 0; i < count; i++) {
+        var b = document.createElement("div");
+        b.className = "light";
+        var c = colors[Math.floor(Math.random() * colors.length)];
+        b.style.background = c;
+        b.style.color = c;
+        b.style.left = 50 + (Math.random() * 30 - 15) + "%";
+        b.style.top = 30 + (Math.random() * 30) + "%";
+        b.style.animationDelay = "0s";
+        tree.appendChild(b);
+        (function (el) {
+          setTimeout(function () { el.remove(); }, 2600);
+        })(b);
+      }
+    }
+    tree.addEventListener("click", function () { burstLights(8); });
+
+    /* ================= 树身姿态平滑 ================= */
+    function animatePose() {
+      // EMA 平滑
+      state.tilt += (state.tiltTarget - state.tilt) * 0.18;
+      state.joy  += (state.joyTarget  - state.joy)  * 0.08;
+      state.scale = 1 + state.joy * 0.08 + Math.sin(Date.now() / 300) * state.joy * 0.02;
+      tree.style.transform =
+        "rotate(" + state.tilt.toFixed(2) + "deg) scale(" + state.scale.toFixed(3) + ")";
+      // 欢庆时顶星转得更快
+      var star = tree.querySelector(".star-top");
+      star.style.animationDuration = (6 - state.joy * 3.5) + "s";
+      requestAnimationFrame(animatePose);
+    }
+    animatePose();
+
+    /* ================= 手势识别（MediaPipe） ================= */
+    var startBtn = document.getElementById("startBtn");
+    var camBox = document.getElementById("camBox");
+    var video = document.getElementById("camVideo");
+    var overlay = document.getElementById("camOverlay");
+    var octx = overlay.getContext("2d");
+    var statusBar = document.getElementById("statusBar");
+    var gestureLabel = document.getElementById("gestureLabel");
+
+    var landmarker = null;
+    var running = false;
+    var rafId = null;
+    var lastVideoTime = -1;
+    var gestureStreak = {};   // 手势防抖计数
+    var currentGesture = "none";
+
+    function setStatus(msg) {
+      statusBar.textContent = msg;
+      statusBar.classList.add("on");
+    }
+
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+    // 根据 21 个关键点判断手势
+    function detectGesture(lm) {
+      var wrist = lm[0];
+      var fingers = [[8, 6], [12, 10], [16, 14], [20, 18]];
+      var curled = 0;
+      fingers.forEach(function (pair) {
+        if (dist(lm[pair[0]], wrist) < dist(lm[pair[1]], wrist)) curled++;
+      });
+      var pinchDist = dist(lm[4], lm[8]);
+      if (pinchDist < 0.06) return "pinch";
+      if (curled >= 3) return "fist";
+      if (curled === 0) return "open";
+      return "neutral";
+    }
+
+    function handCenter(lm) {
+      var x = 0, y = 0;
+      lm.forEach(function (p) { x += p.x; y += p.y; });
+      return { x: x / lm.length, y: y / lm.length };
+    }
+
+    function applyGesture(g, lm) {
+      // 防抖：同一手势连续 3 帧才生效
+      gestureStreak[g] = (gestureStreak[g] || 0) + 1;
+      Object.keys(gestureStreak).forEach(function (k) {
+        if (k !== g) gestureStreak[k] = 0;
+      });
+      if (gestureStreak[g] < 3 && g !== "pinch") return;
+
+      currentGesture = g;
+      var now = Date.now();
+
+      if (g === "open") {
+        state.mode = "joy";
+        state.joyTarget = 1;
+        gestureLabel.textContent = "🖐 欢庆模式";
+      } else if (g === "fist") {
+        state.mode = "calm";
+        state.joyTarget = 0;
+        gestureLabel.textContent = "✊ 安静模式";
+      } else if (g === "pinch") {
+        // 捏合节流，避免一帧触发多次
+        if (now - state.lastPinch > 600) {
+          state.lastPinch = now;
+          burstLights(10);
+        }
+        gestureLabel.textContent = "👌 撒彩灯";
+      } else {
+        gestureLabel.textContent = "识别中…";
+      }
+
+      // 手左右平移 → 树身摇摆（neutral/open/fist 都跟随）
+      if (lm) {
+        var c = handCenter(lm);
+        state.tiltTarget = (c.x - 0.5) * 26;   // -13° ~ 13°
+      }
+    }
+
+    function drawOverlay(lm) {
+      if (!lm) { octx.clearRect(0, 0, overlay.width, overlay.height); return; }
+      overlay.width = video.videoWidth || 180;
+      overlay.height = video.videoHeight || 135;
+      octx.clearRect(0, 0, overlay.width, overlay.height);
+      octx.fillStyle = "#fbbf24";
+      lm.forEach(function (p) {
+        octx.beginPath();
+        octx.arc(p.x * overlay.width, p.y * overlay.height, 3, 0, Math.PI * 2);
+        octx.fill();
+      });
+    }
+
+    function loop() {
+      if (!running) return;
+      if (video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        var res = landmarker.detectForVideo(video, performance.now());
+        var lm = (res.landmarks && res.landmarks[0]) || null;
+        if (lm) {
+          state.handPresent = true;
+          var g = detectGesture(lm);
+          applyGesture(g, lm);
+          drawOverlay(lm);
+        } else {
+          state.handPresent = false;
+          state.tiltTarget = 0;
+          gestureLabel.textContent = "未检测到手";
+          drawOverlay(null);
+        }
+      }
+      rafId = requestAnimationFrame(loop);
+    }
+
+    async function startGesture() {
+      startBtn.disabled = true;
+      startBtn.textContent = "⏳ 正在加载手势模型…";
+      try {
+        setStatus("正在加载 MediaPipe 手势模型…");
+        var vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+        var fileset = await vision.FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+            delegate: "GPU"
+          },
+          runningMode: "VIDEO",
+          numHands: 1
+        });
+
+        setStatus("正在请求摄像头权限…");
+        var stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480 },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+
+        camBox.classList.add("on");
+        running = true;
+        setStatus("✅ 手势控制已开启 · 对着摄像头摆动手势");
+        startBtn.style.display = "none";
+        loop();
+      } catch (err) {
+        console.error(err);
+        setStatus("⚠️ 手势模块不可用（摄像头/网络受限），已切换为点击交互");
+        gestureLabel.textContent = "不可用";
+        startBtn.disabled = false;
+        startBtn.textContent = "📷 重试手势控制";
+      }
+    }
+
+    startBtn.addEventListener("click", startGesture);
+
+    // 页面卸载时释放摄像头
+    window.addEventListener("beforeunload", function () {
+      if (video.srcObject) video.srcObject.getTracks().forEach(function (t) { t.stop(); });
+      if (rafId) cancelAnimationFrame(rafId);
+    });
+  })();
+  </script>
+</body>
+</html>
